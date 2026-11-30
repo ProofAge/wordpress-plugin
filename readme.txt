@@ -75,6 +75,26 @@ Yes. It supports WooCommerce product protection, category protection, single-pro
 
 Yes. You can combine site-wide rules with product, product-category, page, and WordPress post-category targeting. Exclusions are also supported.
 
+= Does it work with membership plugins and page builders such as Elementor? =
+
+Yes. The plugin protects WordPress pages, post categories or the whole site, whichever page builder made them, so it works alongside a membership plugin. Content a membership plugin keeps in its own post types (courses or lessons, for example) is covered when you protect the whole site. The plugin does not connect to the membership plugin itself: it asks for verification before the protected content opens, and does not change membership levels or roles.
+
+= How long does a visitor stay verified? =
+
+As long as the Verification TTL you set on the settings page: from 1 hour up to 30 days (720 hours), 24 hours by default. The result is kept in a signed cookie in the visitor's browser and, if the visitor is logged in when they verify, on their WordPress account too, so a member is not asked again on another device. When the TTL runs out, the visitor verifies again.
+
+= Can I require verification only in some countries or states? =
+
+Not in the plugin. It protects the content you choose for every visitor, and neither the plugin nor ProofAge keeps a list of the places where age verification is required by law. Most sites verify every visitor before restricted content: nothing to keep current, and no VPN loophole. To verify only visitors from certain locations, you need your own IP geolocation and your own list of regions.
+
+= Can I try the flow without paying? =
+
+Yes. Create a test workspace in ProofAge and connect the plugin to it. Test verifications are never billed: you go through the real flow with your camera, then approve or decline the verification in the ProofAge console and see how your site responds. The visitor's location plays no part. See https://docs.proofage.net/integration/sandbox-testing
+
+= How much does it cost? =
+
+See https://proofage.net/pricing
+
 = Can I translate the gate texts? =
 
 Yes. The Gate texts can be translated through Polylang or WPML String Translation. The plugin also passes the current storefront language to ProofAge when it matches a supported ProofAge SDK language.
