@@ -83,6 +83,10 @@ Yes. The Gate texts can be translated through Polylang or WPML String Translatio
 
 Yes. This plugin connects to ProofAge to create verifications, fetch status updates, and process webhook callbacks. A ProofAge account is required; you connect it with the Connect ProofAge button. See the External services section for what is sent where.
 
+= My site uses Cloudflare or a security plugin. Do I need to change anything? =
+
+Possibly. Bot protection such as Cloudflare's Bot Fight Mode, or a security plugin such as Wordfence, can answer ProofAge's webhooks with a challenge page instead of passing them to the plugin. The ProofAge console then shows the delivery with a 403. Allow ProofAge's address, 34.155.100.128, in your firewall. See https://docs.proofage.net/integration/webhooks-blocked for the steps for Cloudflare and other firewalls. Until you do, a shopper who returns to your site after verifying is still let in, but one who closes the tab first is not.
+
 = What data does the plugin send to ProofAge and store locally? =
 
 When a shopper starts verification, the plugin sends limited verification request data to ProofAge, such as an external identifier, callback or return URL, supported storefront language, and verification-related metadata. The plugin stores limited verification state locally in WordPress and WooCommerce, including verification status, verification ID, external ID, return URL, timestamps, session token, and optional order verification metadata.
