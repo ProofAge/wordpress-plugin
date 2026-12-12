@@ -44,7 +44,10 @@
         const iframe = document.createElement('iframe');
         iframe.className = 'proofage-verification-modal__frame';
         iframe.title = config.messages.iframeTitle || 'Verification';
-        iframe.setAttribute('allow', 'camera *; microphone *; fullscreen *');
+        // Same as the ProofAge Browser SDK's iframe: digital-credentials-get lets the digital ID wallet
+        // step open the browser's wallet prompt, and the motion sensors let "Mobile devices only"
+        // tell a phone from an Android emulator on a computer.
+        iframe.setAttribute('allow', 'camera *; microphone *; fullscreen *; digital-credentials-get *; accelerometer *; gyroscope *');
         iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
         dialog.append(closeButton);
         dialog.append(iframe);

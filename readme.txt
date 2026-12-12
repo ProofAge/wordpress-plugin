@@ -4,7 +4,7 @@ Tags: age verification, age gate, woocommerce, checkout, ecommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -125,6 +125,11 @@ Yes. Hosted verification can open in an iframe modal, in the current window, or 
 
 == Changelog ==
 
+= 0.4.1 =
+
+* The verification modal is now allowed to read the device's motion sensors, so that ProofAge can tell a phone from an emulator when a workspace has "Mobile devices only" on.
+* The verification modal is now allowed to open the browser's digital ID wallet prompt, for workspaces that offer a digital ID wallet.
+
 = 0.4.0 =
 
 * Every request to ProofAge now carries a timestamp that is part of its signature, so a captured request cannot be replayed later.
@@ -164,6 +169,10 @@ Yes. Hosted verification can open in an iframe modal, in the current window, or 
 * Added storefront language passthrough for supported ProofAge SDK languages.
 
 == Upgrade Notice ==
+
+= 0.4.1 =
+
+The verification modal can now read the device's motion sensors and open the browser's digital ID wallet prompt. No action is needed.
 
 = 0.4.0 =
 
