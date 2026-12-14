@@ -287,6 +287,13 @@ if (typeof module !== 'undefined' && module.exports) {
 
                 consecutiveFailures = 0;
 
+                if (!payload.verified && !payload.state?.verification_id) {
+                    // The session is gone (its cookie expired): there is nothing left to wait for.
+                    stopVerificationPolling();
+                    clearPendingVerificationState();
+                    return;
+                }
+
                 if (payload.verified) {
                     stopVerificationPolling();
                     closeVerificationModal();
