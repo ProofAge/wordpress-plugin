@@ -128,6 +128,7 @@ Yes. Hosted verification can open in an iframe modal, in the current window, or 
 = Unreleased =
 
 * A verification that asks the person to retake an image ("resubmission requested") is no longer treated as failed: the verification window stays open for the retake and the gate keeps waiting for the new decision. Only declined, abandoned and expired verifications close the gate as failed.
+* The gate now checks the verification status every 2 seconds only while it is changing: after 2 minutes without a change it checks every 10 seconds, and after 30 minutes without a change it stops and the visitor can start again.
 
 = 0.4.1 =
 

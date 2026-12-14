@@ -126,6 +126,6 @@ final class ReturnController
 
     private function normalizeBrowserStatus(string $status): string
     {
-        return in_array($status, ['review', 'resubmission_requested', 'documents_required'], true) ? 'pending' : $status;
+        return ($status === 'approved' || FinalFailure::isFinal($status)) ? $status : 'pending';
     }
 }

@@ -1,4 +1,44 @@
+/**
+ * When to poll the verification status next. Kept free of the DOM so a node test can load it.
+ * The numbers match the ProofAge Shopify age gate.
+ */
+const proofAgePollSchedule = (() => {
+    // Poll every 2 s while the status is moving, so a visitor sees the result quickly.
+    const fastIntervalMs = 2000;
+    // After 2 minutes without a status change, slow to 10 s: an idle tab must not use up the API rate limit.
+    const slowAfterMs = 2 * 60 * 1000;
+    const slowIntervalMs = 10000;
+    // Give up after 30 minutes without any status change and leave the gate on its start state.
+    const ceilingMs = 30 * 60 * 1000;
+
+    // state: { statusKey, changedAt } or null on the first answer. Any change of status restarts the clock.
+    const next = (state, statusKey, now) => {
+        const current = state && state.statusKey === statusKey ? state : { statusKey, changedAt: now };
+        const elapsed = now - current.changedAt;
+
+        if (elapsed >= ceilingMs) {
+            return { state: current, stop: true, delayMs: 0 };
+        }
+
+        return {
+            state: current,
+            stop: false,
+            delayMs: elapsed >= slowAfterMs ? slowIntervalMs : fastIntervalMs,
+        };
+    };
+
+    return { next, fastIntervalMs, slowAfterMs, slowIntervalMs, ceilingMs };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { proofAgePollSchedule };
+}
+
 (() => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
     const config = window.ProofAgeWordPress;
     const pendingUrlKey = 'proofage-pending-url';
     const pendingVerificationKey = 'proofage-verification-id';
@@ -114,7 +154,7 @@
             return;
         }
 
-        window.clearInterval(verificationPollIntervalId);
+        window.clearTimeout(verificationPollIntervalId);
         verificationPollIntervalId = null;
     };
 
@@ -192,7 +232,13 @@
         stopVerificationPolling();
 
         let attempts = 0;
-        verificationPollIntervalId = window.setInterval(async () => {
+        let pollState = null;
+
+        const scheduleNext = (delayMs) => {
+            verificationPollIntervalId = window.setTimeout(tick, delayMs);
+        };
+
+        const tick = async () => {
             attempts += 1;
 
             try {
@@ -205,8 +251,10 @@
                 if (!response.ok) {
                     if (attempts >= 30) {
                         stopVerificationPolling();
+                        return;
                     }
 
+                    scheduleNext(proofAgePollSchedule.fastIntervalMs);
                     return;
                 }
 
@@ -229,12 +277,28 @@
                     window.location.assign(failureUrl.toString());
                     return;
                 }
+
+                const step = proofAgePollSchedule.next(pollState, payload.state?.status || 'pending', Date.now());
+                pollState = step.state;
+
+                if (step.stop) {
+                    // Nothing changed for too long: leave the gate on its start state, so the visitor can try again.
+                    dismissVerificationModal();
+                    return;
+                }
+
+                scheduleNext(step.delayMs);
             } catch (_error) {
                 if (attempts >= 30) {
                     stopVerificationPolling();
+                    return;
                 }
+
+                scheduleNext(proofAgePollSchedule.fastIntervalMs);
             }
-        }, 2000);
+        };
+
+        scheduleNext(proofAgePollSchedule.fastIntervalMs);
     };
 
     const launchHostedFlow = (payload) => {

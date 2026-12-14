@@ -11,7 +11,7 @@ final class FinalFailureTest extends TestCase
      */
     public static function finalStatuses(): array
     {
-        return ['declined' => ['declined'], 'abandoned' => ['abandoned'], 'expired' => ['expired']];
+        return ['declined' => ['declined'], 'abandoned' => ['abandoned'], 'expired' => ['expired'], 'failed' => ['failed']];
     }
 
     /**
