@@ -1,6 +1,6 @@
 # ProofAge Age Verification for WordPress
 
-**Platform:** https://proofage.net | **WordPress.org:** https://wordpress.org/plugins/proofage-age-verification/
+**Platform:** https://proofage.net | **Docs:** https://docs.proofage.net/integration/plugins/wordpress | **WordPress.org:** https://wordpress.org/plugins/proofage-age-verification/
 
 A WordPress plugin for integrating with the ProofAge API — age-gate your WooCommerce store and restrict access to age-sensitive pages without handling identity documents server-side.
 
@@ -99,6 +99,7 @@ The current implementation includes focused Pest tests for:
 ## Additional Resources
 
 - **Platform:** https://proofage.net
+- **Docs:** https://docs.proofage.net/integration/plugins/wordpress
 - **Live Demo:** https://demo.proofage.net
 - **Node SDK:** `@proofage/node` on npm
 
