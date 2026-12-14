@@ -110,12 +110,14 @@ final class RestRoutes
     {
         $state = $this->sessionManager->getState();
         $verificationId = (string) ($state['verification_id'] ?? '');
+        $providerStatus = '';
 
         if ($verificationId !== '' && ! $this->sessionManager->isVerified()) {
             $response = $this->apiClient->getVerification($verificationId);
 
             if (! is_wp_error($response)) {
                 $data = is_array($response['data'] ?? null) ? $response['data'] : [];
+                $providerStatus = (string) ($data['status'] ?? '');
 
                 if (
                     ($data['status'] ?? '') === 'approved'
@@ -141,6 +143,8 @@ final class RestRoutes
         return [
             'verified' => $this->sessionManager->isVerified(),
             'state' => $state,
+            // The live ProofAge status of this poll; empty when it could not be read.
+            'provider_status' => $providerStatus,
         ];
     }
 

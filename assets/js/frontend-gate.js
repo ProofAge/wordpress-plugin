@@ -55,6 +55,9 @@ if (typeof module !== 'undefined' && module.exports) {
 
     let verificationModal = null;
     let verificationPollIntervalId = null;
+    // Bumped by every stop, so a tick that is awaiting a response when its chain is stopped cannot
+    // schedule another one or act on the modal of a newer chain.
+    let verificationPollGeneration = 0;
     let verificationModalCloseTimeoutId = null;
 
     const getVerificationModal = () => {
@@ -150,6 +153,8 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 
     const stopVerificationPolling = () => {
+        verificationPollGeneration += 1;
+
         if (verificationPollIntervalId === null) {
             return;
         }
@@ -231,16 +236,33 @@ if (typeof module !== 'undefined' && module.exports) {
 
         stopVerificationPolling();
 
-        let attempts = 0;
+        const generation = verificationPollGeneration;
+        const maxConsecutiveFailures = 30;
+        let consecutiveFailures = 0;
         let pollState = null;
 
+        const isCurrent = () => generation === verificationPollGeneration;
+
         const scheduleNext = (delayMs) => {
+            if (!isCurrent()) {
+                return;
+            }
+
             verificationPollIntervalId = window.setTimeout(tick, delayMs);
         };
 
-        const tick = async () => {
-            attempts += 1;
+        const handleFailure = () => {
+            consecutiveFailures += 1;
 
+            if (consecutiveFailures >= maxConsecutiveFailures) {
+                stopVerificationPolling();
+                return;
+            }
+
+            scheduleNext(proofAgePollSchedule.fastIntervalMs);
+        };
+
+        const tick = async () => {
             try {
                 const response = await fetch(config.statusEndpoint, {
                     headers: {
@@ -248,17 +270,22 @@ if (typeof module !== 'undefined' && module.exports) {
                     },
                 });
 
-                if (!response.ok) {
-                    if (attempts >= 30) {
-                        stopVerificationPolling();
-                        return;
-                    }
+                if (!isCurrent()) {
+                    return;
+                }
 
-                    scheduleNext(proofAgePollSchedule.fastIntervalMs);
+                if (!response.ok) {
+                    handleFailure();
                     return;
                 }
 
                 const payload = await response.json();
+
+                if (!isCurrent()) {
+                    return;
+                }
+
+                consecutiveFailures = 0;
 
                 if (payload.verified) {
                     stopVerificationPolling();
@@ -278,23 +305,24 @@ if (typeof module !== 'undefined' && module.exports) {
                     return;
                 }
 
-                const step = proofAgePollSchedule.next(pollState, payload.state?.status || 'pending', Date.now());
+                // The live ProofAge status follows the person's progress; the stored state only moves on webhooks.
+                const statusKey = payload.provider_status || payload.state?.status || 'pending';
+                const step = proofAgePollSchedule.next(pollState, statusKey, Date.now());
                 pollState = step.state;
 
                 if (step.stop) {
-                    // Nothing changed for too long: leave the gate on its start state, so the visitor can try again.
-                    dismissVerificationModal();
+                    // Nothing changed for too long: stop and close the modal, but keep the pending
+                    // verification id, so a later page load resumes polling and a late approval is not lost.
+                    stopVerificationPolling();
+                    closeVerificationModal();
                     return;
                 }
 
                 scheduleNext(step.delayMs);
             } catch (_error) {
-                if (attempts >= 30) {
-                    stopVerificationPolling();
-                    return;
+                if (isCurrent()) {
+                    handleFailure();
                 }
-
-                scheduleNext(proofAgePollSchedule.fastIntervalMs);
             }
         };
 
