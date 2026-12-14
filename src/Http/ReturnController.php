@@ -4,6 +4,7 @@ namespace ProofAge\WordPress\Http;
 
 use ProofAge\WordPress\ProofAge\ApiClient;
 use ProofAge\WordPress\Verification\ApprovalMatcher;
+use ProofAge\WordPress\Verification\FinalFailure;
 use ProofAge\WordPress\Verification\SessionManager;
 
 if (! defined('ABSPATH')) {
@@ -120,11 +121,11 @@ final class ReturnController
 
     private function isTerminalFailureStatus(string $status): bool
     {
-        return in_array($status, ['declined', 'resubmission_requested', 'abandoned', 'expired', 'failed'], true);
+        return FinalFailure::isFinal($status);
     }
 
     private function normalizeBrowserStatus(string $status): string
     {
-        return $status === 'review' ? 'pending' : $status;
+        return in_array($status, ['review', 'resubmission_requested', 'documents_required'], true) ? 'pending' : $status;
     }
 }

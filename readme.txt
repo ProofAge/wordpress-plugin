@@ -125,6 +125,10 @@ Yes. Hosted verification can open in an iframe modal, in the current window, or 
 
 == Changelog ==
 
+= Unreleased =
+
+* A verification that asks the person to retake an image ("resubmission requested") is no longer treated as failed: the verification window stays open for the retake and the gate keeps waiting for the new decision. Only declined, abandoned and expired verifications close the gate as failed.
+
 = 0.4.1 =
 
 * The verification modal is now allowed to read the device's motion sensors, so that ProofAge can tell a phone from an emulator when a workspace has "Mobile devices only" on.

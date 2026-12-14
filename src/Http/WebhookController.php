@@ -4,6 +4,7 @@ namespace ProofAge\WordPress\Http;
 
 use ProofAge\WordPress\ProofAge\WebhookSignatureVerifier;
 use ProofAge\WordPress\Support\Connection;
+use ProofAge\WordPress\Verification\FinalFailure;
 use ProofAge\WordPress\Verification\SessionManager;
 
 if (! defined('ABSPATH')) {
@@ -75,10 +76,10 @@ final class WebhookController
             $this->sessionManager->markApproved($verificationId, [
                 'external_id' => (string) ($payload['external_id'] ?? ''),
             ]);
-        } elseif ($status === 'review') {
-            $this->sessionManager->markPendingStatus($verificationId, $status);
-        } else {
+        } elseif (FinalFailure::isFinal($status)) {
             $this->sessionManager->markFailed($verificationId, $status);
+        } else {
+            $this->sessionManager->markPendingStatus($verificationId, $status);
         }
 
         return new WP_REST_Response([

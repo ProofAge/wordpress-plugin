@@ -172,7 +172,6 @@
 
     const terminalFailureStatuses = new Set([
         'declined',
-        'resubmission_requested',
         'abandoned',
         'expired',
         'failed',

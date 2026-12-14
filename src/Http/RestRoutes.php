@@ -6,6 +6,7 @@ use ProofAge\WordPress\ProofAge\ApiClient;
 use ProofAge\WordPress\Support\Options;
 use ProofAge\WordPress\Support\VerificationLanguage;
 use ProofAge\WordPress\Verification\ApprovalMatcher;
+use ProofAge\WordPress\Verification\FinalFailure;
 use ProofAge\WordPress\Verification\SessionManager;
 use WP_Error;
 use WP_REST_Request;
@@ -145,7 +146,7 @@ final class RestRoutes
 
     private function isTerminalFailureStatus(string $status): bool
     {
-        return in_array($status, ['declined', 'resubmission_requested', 'abandoned', 'expired', 'failed'], true);
+        return FinalFailure::isFinal($status);
     }
 
     private function guardSessionBootstrap(WP_REST_Request $request): ?WP_Error
