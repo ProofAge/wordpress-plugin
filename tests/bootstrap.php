@@ -6,7 +6,7 @@
  */
 
 define('ABSPATH', __DIR__ . '/');
-define('PROOFAGE_WP_PLUGIN_VERSION', '0.4.1');
+define('PROOFAGE_WP_PLUGIN_VERSION', '0.4.2');
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 require_once dirname(__DIR__) . '/src/Autoloader.php';

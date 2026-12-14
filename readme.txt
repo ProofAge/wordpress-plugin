@@ -4,7 +4,7 @@ Tags: age verification, age gate, woocommerce, checkout, ecommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -125,10 +125,11 @@ Yes. Hosted verification can open in an iframe modal, in the current window, or 
 
 == Changelog ==
 
-= Unreleased =
+= 0.4.2 =
 
 * A verification that asks the person to retake an image ("resubmission requested") is no longer treated as failed: the verification window stays open for the retake and the gate keeps waiting for the new decision. Only declined, abandoned and expired verifications close the gate as failed.
-* The gate now checks the verification status every 2 seconds only while it is changing: after 2 minutes without a change it checks every 10 seconds, and after 30 minutes without a change it stops and the visitor can start again.
+* The gate now checks the verification status every 2 seconds only while it is changing: after 2 minutes without a change it checks every 10 seconds, and after 30 minutes without a change it stops and closes the verification window. The verification is kept, so the next page load picks it up again and a late approval still opens the gate.
+* The gate stops checking when the visitor's session has expired, instead of checking for 30 minutes on every page view.
 
 = 0.4.1 =
 
@@ -174,6 +175,10 @@ Yes. Hosted verification can open in an iframe modal, in the current window, or 
 * Added storefront language passthrough for supported ProofAge SDK languages.
 
 == Upgrade Notice ==
+
+= 0.4.2 =
+
+A visitor asked to retake a photo is no longer shown a failure, and the gate checks the verification status less often while nothing changes. No action is needed.
 
 = 0.4.1 =
 
