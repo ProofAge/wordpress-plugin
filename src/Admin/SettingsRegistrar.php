@@ -189,6 +189,14 @@ final class SettingsRegistrar
                 'description' => __('How long an approved verification remains valid.', 'proofage-age-verification'),
             ],
             [
+                'key' => 'wc_verification_stage',
+                'label' => __('When to verify WooCommerce shoppers', 'proofage-age-verification'),
+                'section' => 'proofage_scope',
+                'type' => 'select',
+                'options' => Options::supportedWooCommerceStages(),
+                'description' => __('For the protected WooCommerce products and categories below. Only at checkout: shoppers can view these products and add them to the cart, and verify before they pay. If minors must not see the products themselves, choose the product page. Orders without a protected product are never asked. Site-wide protection covers every page whatever you choose here.', 'proofage-age-verification'),
+            ],
+            [
                 'key' => 'protected_category_ids',
                 'label' => __('Protected WooCommerce categories', 'proofage-age-verification'),
                 'section' => 'proofage_scope',

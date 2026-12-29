@@ -14,7 +14,7 @@ This plugin provides a first-class WordPress and WooCommerce integration: an adm
 
 - Adds a dedicated admin settings page with a Connect ProofAge button and the gate behavior.
 - Supports site-wide, category-based, and product-level protection rules.
-- Protects WooCommerce product pages, add-to-cart flows, cart validation, and checkout validation.
+- Protects WooCommerce product pages, add-to-cart flows, cart validation, and checkout validation, or asks only at checkout, before payment.
 - Stores a ProofAge verification snapshot on WooCommerce orders and shows it in the admin order details panel.
 - Uses ProofAge webhooks together with browser-side return reconciliation and status polling.
 - Stores only minimal verification state: status, verification ID, external ID, return URL, timestamps, expiry, and a session token.
@@ -84,6 +84,8 @@ The plugin appends an `origin` query parameter automatically for each verificati
 - Cart validation.
 - Checkout validation.
 - Store API add-to-cart validation for block-based flows.
+
+With **When to verify WooCommerce shoppers** set to **Only at checkout**, only the last steps are guarded: the checkout page, classic and Store API checkout, PayPal Payments' button requests, and the payment page of an existing order. Product pages, add-to-cart and the cart stay open.
 
 ## Verification
 

@@ -4,7 +4,7 @@ Tags: age verification, age gate, woocommerce, checkout, ecommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.2
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ With this plugin you can:
 
 * protect the full site or selected WordPress pages and post categories
 * protect WooCommerce products and product categories
-* block add-to-cart, cart, checkout, and Store API flows until verification is complete
+* block add-to-cart, cart, checkout, and Store API flows until verification is complete, or ask only at checkout, before payment
 * show a full-page gate or a blocking overlay, depending on the protected content
 * launch the hosted ProofAge flow in an iframe modal, the current window, or a new tab
 * store a verification snapshot on WooCommerce orders and show it in the admin order details panel
@@ -75,6 +75,10 @@ Yes. It supports WooCommerce product protection, category protection, single-pro
 
 Yes. You can combine site-wide rules with product, product-category, page, and WordPress post-category targeting. Exclusions are also supported.
 
+= Can I ask shoppers to verify only at checkout? =
+
+Yes. In Settings -> ProofAge Verification, under Protection scope, set "When to verify WooCommerce shoppers" to "Only at checkout, before payment". New installations start with it. Shoppers can then open protected products and categories, see prices and add these products to the cart. The verification opens at checkout, only when the cart contains a protected product; other orders are not asked. An unverified shopper cannot pay for a protected product through the checkout page, the block checkout, an express payment button or an order's payment link. If minors must not see the products themselves, choose "From the product page on". If you use site-wide protection, it keeps covering every page.
+
 = Does it work with membership plugins and page builders such as Elementor? =
 
 Yes. The plugin protects WordPress pages, post categories or the whole site, whichever page builder made them, so it works alongside a membership plugin. Content a membership plugin keeps in its own post types (courses or lessons, for example) is covered when you protect the whole site. The plugin does not connect to the membership plugin itself: it asks for verification before the protected content opens, and does not change membership levels or roles.
@@ -124,6 +128,11 @@ Yes. For WooCommerce orders the plugin stores a ProofAge verification snapshot i
 Yes. Hosted verification can open in an iframe modal, in the current window, or in a new tab, depending on the selected launch mode.
 
 == Changelog ==
+
+= 0.5.0 =
+
+* New setting "When to verify WooCommerce shoppers". With "Only at checkout, before payment", shoppers view protected products and add them to the cart without verifying, and verify before they pay. Orders without a protected product are not asked. New installations start with this choice. A site that already uses the plugin keeps asking from the product page on until you change the setting.
+* With this setting, the block checkout, express payment buttons, PayPal Payments buttons and an order's payment link also refuse an unverified shopper when the order contains a protected product. Purchases by AI agents through PayPal Payments or the Stripe gateway are declined for protected products, because there is no shopper to verify.
 
 = 0.4.2 =
 
@@ -175,6 +184,10 @@ Yes. Hosted verification can open in an iframe modal, in the current window, or 
 * Added storefront language passthrough for supported ProofAge SDK languages.
 
 == Upgrade Notice ==
+
+= 0.5.0 =
+
+You can now ask WooCommerce shoppers to verify only at checkout. Your site keeps asking from the product page on until you choose it in Settings -> ProofAge Verification.
 
 = 0.4.2 =
 

@@ -14,6 +14,7 @@ if (! defined('PROOFAGE_WP_PLUGIN_VERSION')) {
 (new \ProofAge\WordPress\Connect\WebhookSubscriber(new \ProofAge\WordPress\ProofAge\ApiClient()))->remove(5);
 
 delete_option('proofage_age_verification_settings');
+delete_option('proofage_age_verification_version');
 \ProofAge\WordPress\Support\Connection::delete();
 delete_option(\ProofAge\WordPress\ProofAge\ApiClient::CLOCK_OFFSET_OPTION);
 

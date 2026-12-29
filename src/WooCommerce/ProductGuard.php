@@ -16,6 +16,9 @@ if (! defined('ABSPATH')) {
 
 final class ProductGuard
 {
+    /** Set while an AI agent's purchase is decided: there is no shopper to ask at checkout. */
+    private bool $isUnattendedPurchase = false;
+
     public function __construct(
         private readonly RulesEngine $rulesEngine,
         private readonly SessionManager $sessionManager,
@@ -29,6 +32,13 @@ final class ProductGuard
         add_filter('woocommerce_variation_is_purchasable', [$this, 'filterPurchasable'], 10, 2);
         add_filter('woocommerce_add_to_cart_validation', [$this, 'validateAddToCart'], 10, 2);
         add_filter('woocommerce_loop_add_to_cart_link', [$this, 'decorateLoopAddToCartLink'], 10, 3);
+        // PayPal Payments checks an agent's cart right after this action, and only by is_purchasable().
+        add_action('woocommerce_paypal_payments_store_sync_validators', [$this, 'refuseUnattendedPurchases']);
+    }
+
+    public function refuseUnattendedPurchases(): void
+    {
+        $this->isUnattendedPurchase = true;
     }
 
     public function renderProductNotice(): void
@@ -39,7 +49,7 @@ final class ProductGuard
 
         $product = wc_get_product(get_the_ID());
 
-        if (! $product || ! $this->evaluateProduct($product->get_id())->requiresVerification || $this->sessionManager->isVerified()) {
+        if (! $product || ! $this->requiresVerificationBeforeCheckout($product->get_id()) || $this->sessionManager->isVerified()) {
             return;
         }
 
@@ -62,7 +72,7 @@ final class ProductGuard
             return $isPurchasable;
         }
 
-        return $this->evaluateProduct((int) $product->get_id())->requiresVerification ? false : $isPurchasable;
+        return $this->requiresVerificationBeforeCheckout((int) $product->get_id()) ? false : $isPurchasable;
     }
 
     public function validateAddToCart(bool $passed, int $productId): bool
@@ -71,7 +81,7 @@ final class ProductGuard
             return $passed;
         }
 
-        if (! $this->evaluateProduct($productId)->requiresVerification) {
+        if (! $this->requiresVerificationBeforeCheckout($productId)) {
             return $passed;
         }
 
@@ -88,11 +98,41 @@ final class ProductGuard
             return $html;
         }
 
-        if (! $this->evaluateProduct((int) $product->get_id())->requiresVerification) {
+        if (! $this->requiresVerificationBeforeCheckout((int) $product->get_id())) {
             return $html;
         }
 
         return str_replace('<a ', '<a data-proofage-protected-add-to-cart="1" ', $html);
+    }
+
+    /**
+     * Whether the product is guarded already on its page, at add to cart and in the cart. With
+     * "Only at checkout" it is not: the shopper verifies before paying.
+     */
+    public function requiresVerificationBeforeCheckout(int $productId): bool
+    {
+        return ($this->isUnattendedPurchase || ! Options::isCheckoutOnly()) && $this->evaluateProduct($productId)->requiresVerification;
+    }
+
+    public function orderRequiresVerification(\WC_Order $order): bool
+    {
+        foreach ($order->get_items('line_item') as $item) {
+            if (! $item instanceof \WC_Order_Item_Product) {
+                continue;
+            }
+
+            $productId = (int) $item->get_variation_id();
+
+            if ($productId <= 0) {
+                $productId = (int) $item->get_product_id();
+            }
+
+            if ($productId > 0 && $this->evaluateProduct($productId)->requiresVerification) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function evaluateProduct(int $productId): RuleDecision

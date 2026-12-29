@@ -6,7 +6,7 @@
  */
 
 define('ABSPATH', __DIR__ . '/');
-define('PROOFAGE_WP_PLUGIN_VERSION', '0.4.2');
+define('PROOFAGE_WP_PLUGIN_VERSION', '0.5.0');
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 require_once dirname(__DIR__) . '/src/Autoloader.php';
@@ -142,3 +142,5 @@ function wp_remote_retrieve_header(array $response, string $header): string
 {
     return (string) ($response['headers'][strtolower($header)] ?? '');
 }
+
+require_once __DIR__ . '/woocommerce-stubs.php';

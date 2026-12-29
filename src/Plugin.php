@@ -36,6 +36,8 @@ final class Plugin
 {
     public function boot(): void
     {
+        Options::migrate();
+
         $localizedGateTexts = new LocalizedGateTexts();
         $stateRepository = new StateRepository();
         $sessionManager = new SessionManager($stateRepository);

@@ -2,6 +2,7 @@
 
 namespace ProofAge\WordPress\WooCommerce;
 
+use ProofAge\WordPress\Support\Options;
 use ProofAge\WordPress\Verification\SessionManager;
 
 if (! defined('ABSPATH')) {
@@ -28,6 +29,9 @@ final class OrderVerificationDetails
     {
         add_action('woocommerce_checkout_update_order_meta', [$this, 'captureClassicCheckoutMeta']);
         add_action('woocommerce_store_api_checkout_update_order_meta', [$this, 'captureStoreApiMeta']);
+        add_action('woocommerce_before_pay_action', [$this, 'capturePaymentPageMeta'], 20);
+        add_action('woocommerce_store_api_checkout_order_processed', [$this, 'capturePaymentPageMeta']);
+        add_filter('wc_stripe_order_pay_can_process', [$this, 'captureStripeOrderPay'], 30, 2);
         add_action('woocommerce_admin_order_data_after_order_details', [$this, 'renderAdminOrderDetails']);
     }
 
@@ -47,6 +51,26 @@ final class OrderVerificationDetails
     {
         $this->applyVerificationSnapshot($order);
         $order->save_meta_data();
+    }
+
+    /**
+     * With "Only at checkout" a shopper can verify on the payment page of an order that was made
+     * before, so the order's record is brought up to date when they pay.
+     */
+    public function capturePaymentPageMeta(\WC_Order $order): void
+    {
+        if (Options::isCheckoutOnly() && $this->sessionManager->isVerified() && $this->productGuard->orderRequiresVerification($order)) {
+            $this->captureStoreApiMeta($order);
+        }
+    }
+
+    public function captureStripeOrderPay(mixed $canPay, mixed $order): mixed
+    {
+        if ($canPay && $order instanceof \WC_Order) {
+            $this->capturePaymentPageMeta($order);
+        }
+
+        return $canPay;
     }
 
     public function renderAdminOrderDetails(\WC_Order $order): void
@@ -99,7 +123,7 @@ final class OrderVerificationDetails
 
     private function applyVerificationSnapshot(\WC_Order $order): void
     {
-        $requiresVerification = $this->orderRequiresVerification($order);
+        $requiresVerification = $this->productGuard->orderRequiresVerification($order);
         $state = $this->sessionManager->getState();
         $status = $this->resolveStatus($requiresVerification, $state);
         $passed = $status === 'approved';
@@ -128,27 +152,6 @@ final class OrderVerificationDetails
             self::META_EXPIRES_AT,
             $passed ? (int) ($state['expires_at'] ?? 0) : 0
         );
-    }
-
-    private function orderRequiresVerification(\WC_Order $order): bool
-    {
-        foreach ($order->get_items('line_item') as $item) {
-            if (! $item instanceof \WC_Order_Item_Product) {
-                continue;
-            }
-
-            $productId = (int) $item->get_variation_id();
-
-            if ($productId <= 0) {
-                $productId = (int) $item->get_product_id();
-            }
-
-            if ($productId > 0 && $this->productGuard->evaluateProduct($productId)->requiresVerification) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

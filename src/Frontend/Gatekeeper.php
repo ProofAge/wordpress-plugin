@@ -6,6 +6,7 @@ use ProofAge\WordPress\Admin\CategoryMeta;
 use ProofAge\WordPress\Admin\ProductMeta;
 use ProofAge\WordPress\Support\LocalizedGateTexts;
 use ProofAge\WordPress\Support\Options;
+use ProofAge\WordPress\Verification\RuleDecision;
 use ProofAge\WordPress\Verification\RulesEngine;
 use ProofAge\WordPress\Verification\SessionManager;
 
@@ -39,10 +40,7 @@ final class Gatekeeper
             return;
         }
 
-        $settings = Options::all();
-        $decision = $this->rulesEngine->evaluate($settings, $this->resolveSubject($settings));
-
-        if (! $decision->requiresVerification && ! $this->cartOrCheckoutRequiresVerification()) {
+        if (! $this->requestRequiresVerification()) {
             return;
         }
 
@@ -63,6 +61,21 @@ final class Gatekeeper
 
         include PROOFAGE_WP_PLUGIN_DIR . 'templates/gate.php';
         exit;
+    }
+
+    /**
+     * Whether the requested page needs a verification, not counting one the visitor already has.
+     */
+    public function requestRequiresVerification(): bool
+    {
+        $settings = Options::all();
+        $decision = $this->rulesEngine->evaluate($settings, $this->resolveSubject($settings));
+
+        if ($decision->requiresVerification && ! $this->isLeftToCheckout($decision)) {
+            return true;
+        }
+
+        return $this->cartOrCheckoutRequiresVerification() || $this->orderPaymentRequiresVerification();
     }
 
     /**
@@ -172,7 +185,7 @@ final class Gatekeeper
             'gateDescription' => LocalizedGateTexts::get('gate_description'),
             'buttonLabel' => LocalizedGateTexts::get('verify_button_label'),
             'displayMode' => (string) Options::get('content_display_mode', 'gate'),
-            'currentUrl' => (string) home_url(add_query_arg([])),
+            'currentUrl' => $this->currentUrl(),
         ];
     }
 
@@ -199,6 +212,12 @@ final class Gatekeeper
             return false;
         }
 
+        // With "Only at checkout" the cart page is open, and an existing order's own pages are
+        // decided by the order, not by whatever is in the cart.
+        if (Options::isCheckoutOnly() && (! $this->isCheckoutRequest() || $this->isExistingOrderRequest())) {
+            return false;
+        }
+
         foreach (WC()->cart?->get_cart() ?? [] as $cartItem) {
             $productId = (int) ($cartItem['product_id'] ?? 0);
 
@@ -208,6 +227,54 @@ final class Gatekeeper
         }
 
         return false;
+    }
+
+    /** With "Only at checkout", a protected product or category page is open. */
+    private function isLeftToCheckout(RuleDecision $decision): bool
+    {
+        return in_array($decision->matchedRule, ['product', 'category'], true) && Options::isCheckoutOnly();
+    }
+
+    /**
+     * The payment page of an existing order. The cart is not what is paid for there, so the order's
+     * own products decide. Only for "Only at checkout", where such an order can be made unverified.
+     */
+    private function orderPaymentRequiresVerification(): bool
+    {
+        if (
+            ! function_exists('is_wc_endpoint_url')
+            || ! is_wc_endpoint_url('order-pay')
+            || ! Options::isCheckoutOnly()
+        ) {
+            return false;
+        }
+
+        $order = wc_get_order(absint(get_query_var('order-pay')));
+
+        if (! $order instanceof \WC_Order) {
+            return false;
+        }
+
+        foreach ($order->get_items('line_item') as $item) {
+            if ($item instanceof \WC_Order_Item_Product && $this->productRequiresVerification((int) $item->get_product_id())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Where the shopper returns after verifying. A checkout link that also adds a product
+     * (/checkout/?add-to-cart=123) has already added it, so it must not add it a second time.
+     */
+    private function currentUrl(): string
+    {
+        $url = Options::isCheckoutOnly() && $this->isCheckoutRequest()
+            ? remove_query_arg(['add-to-cart', 'quantity', 'variation_id'])
+            : add_query_arg([]);
+
+        return (string) home_url($url);
     }
 
     private function productRequiresVerification(int $productId): bool
@@ -246,6 +313,12 @@ final class Gatekeeper
     private function isCartRequest(): bool
     {
         return function_exists('is_cart') && is_cart();
+    }
+
+    private function isExistingOrderRequest(): bool
+    {
+        return function_exists('is_wc_endpoint_url')
+            && (is_wc_endpoint_url('order-pay') || is_wc_endpoint_url('order-received'));
     }
 
     private function isCheckoutRequest(): bool
